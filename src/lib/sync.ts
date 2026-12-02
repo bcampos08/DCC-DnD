@@ -39,6 +39,8 @@ export function tableState(c: Campaign, cameraNonce: number, camera: TableState[
   const sc = c.scenes.find(s => s.id === c.tableSceneId) ?? null;
   let scene: Scene | null = null;
   const vision = sc && tracksVision(sc) ? computeVision(sc, c.characters) : null;
+  // A token's own picture, or its monster's picture.
+  const monsterImg = (t: Pick<Scene['tokens'][number], 'image' | 'monsterId'>) => t.image || (t.monsterId ? c.monsterImages?.[t.monsterId] : undefined);
   if (sc) {
     const tokens: Scene['tokens'] = [];
     for (const { note: _note, fxPick: _fxPick, ...t } of sc.tokens) {
@@ -47,8 +49,8 @@ export function tableState(c: Campaign, cameraNonce: number, camera: TableState[
       // In dark scenes, enemies nobody can see aren't sent; ones in dim light go blurred: colour and picture only.
       const lv = vision ? seeLevel(sc, vision, t.x, t.y) : 2;
       if (lv === 0) continue;
-      if (lv === 1) { tokens.push({ id: t.id, kind: t.kind, x: t.x, y: t.y, size: t.size, name: '', color: t.color, image: t.image, hidden: false, hp: 0, maxHp: 0, tempHp: 0, ac: 0, conditions: [], silhouette: true }); continue; }
-      tokens.push({ ...t, hp: t.maxHp ? Math.ceil((t.hp / t.maxHp) * 100) : 0, maxHp: t.maxHp ? 100 : 0, tempHp: 0, ac: 0 });
+      if (lv === 1) { tokens.push({ id: t.id, kind: t.kind, x: t.x, y: t.y, size: t.size, name: '', color: t.color, image: monsterImg(t), hidden: false, hp: 0, maxHp: 0, tempHp: 0, ac: 0, conditions: [], silhouette: true }); continue; }
+      tokens.push({ ...t, image: monsterImg(t), hp: t.maxHp ? Math.ceil((t.hp / t.maxHp) * 100) : 0, maxHp: t.maxHp ? 100 : 0, tempHp: 0, ac: 0 });
     }
     scene = {
       ...sc,

@@ -60,6 +60,7 @@ function assetKeys(c: Campaign) {
   for (const ch of c.characters) if (ch.image?.startsWith('asset:')) keys.add(ch.image);
   for (const d of c.docs ?? []) keys.add(d.asset);
   for (const snd of Object.values(c.settings.lootSounds ?? {})) keys.add(snd.asset);
+  for (const img of Object.values(c.monsterImages ?? {})) if (img.startsWith('asset:')) keys.add(img);
   return [...keys];
 }
 const objName = (uid: string, key: string) => `${uid}/${key.slice('asset:'.length)}`;
@@ -138,6 +139,6 @@ useCampaign.subscribe((s, prev) => {
   if (!useCampaign.persist.hasHydrated()) return; // loading saved data on startup
   if (suspended) return;
   // Roll log entries alone don't count as unsaved work.
-  if (s.scenes === prev.scenes && s.characters === prev.characters && s.partyLoot === prev.partyLoot && s.customMonsters === prev.customMonsters && s.encounter === prev.encounter && s.settings === prev.settings && s.name === prev.name && s.notes === prev.notes && s.monsterNotes === prev.monsterNotes && s.sceneFolders === prev.sceneFolders && s.docs === prev.docs && s.docFolders === prev.docFolders && s.floors === prev.floors) return;
+  if (s.scenes === prev.scenes && s.characters === prev.characters && s.partyLoot === prev.partyLoot && s.customMonsters === prev.customMonsters && s.encounter === prev.encounter && s.settings === prev.settings && s.name === prev.name && s.notes === prev.notes && s.monsterNotes === prev.monsterNotes && s.sceneFolders === prev.sceneFolders && s.docs === prev.docs && s.docFolders === prev.docFolders && s.floors === prev.floors && s.monsterImages === prev.monsterImages) return;
   if (!dirty) setDirty(true);
 });

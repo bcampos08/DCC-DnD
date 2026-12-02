@@ -117,15 +117,16 @@ export const campaignData = (): Campaign => {
   return {
     name: s.name, scenes: s.scenes, activeSceneId: s.activeSceneId, tableSceneId: s.tableSceneId, characters: s.characters,
     encounter: s.encounter, rolls: s.rolls, partyLoot: s.partyLoot, customMonsters: s.customMonsters, settings: s.settings,
-    monsterNotes: s.monsterNotes, notes: s.notes, sceneFolders: s.sceneFolders, docs: s.docs, docFolders: s.docFolders, floors: s.floors, activeFloorId: s.activeFloorId, messages: s.messages, messageSenders: s.messageSenders, messagesHidden: s.messagesHidden,
+    monsterNotes: s.monsterNotes, notes: s.notes, sceneFolders: s.sceneFolders, docs: s.docs, docFolders: s.docFolders, floors: s.floors, activeFloorId: s.activeFloorId, messages: s.messages, messageSenders: s.messageSenders, messagesHidden: s.messagesHidden, monsterImages: s.monsterImages,
   };
 };
 
 // Creature view of a token: PCs read HP/AC/conditions from their character.
-export function creatureOf(t: Token, chars: Character[]) {
+// monsterImages: the campaign's per-monster token pictures (a token's own picture still wins).
+export function creatureOf(t: Token, chars: Character[], monsterImages?: Record<string, string>) {
   if (t.charId) {
     const c = chars.find(c => c.id === t.charId);
     if (c) return { name: c.name, hp: c.hp, maxHp: c.maxHp, tempHp: c.tempHp, ac: c.ac, conditions: c.conditions, concentrating: !!c.concentrating, portrait: c.image || c.portrait, deathSaves: c.deathSaves, speed: c.speed };
   }
-  return { name: t.name, hp: t.hp, maxHp: t.maxHp, tempHp: t.tempHp, ac: t.ac, conditions: t.conditions, concentrating: !!t.concentrating, portrait: undefined as string | undefined, deathSaves: undefined as Character['deathSaves'], speed: undefined as string | undefined };
+  return { name: t.name, hp: t.hp, maxHp: t.maxHp, tempHp: t.tempHp, ac: t.ac, conditions: t.conditions, concentrating: !!t.concentrating, portrait: (t.monsterId ? monsterImages?.[t.monsterId] : undefined) as string | undefined, deathSaves: undefined as Character['deathSaves'], speed: undefined as string | undefined };
 }

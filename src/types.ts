@@ -223,6 +223,7 @@ export interface Campaign {
   messages?: TableMessage[]; // text messages shown on the table screen
   messageSenders?: string[]; // names the DM sends messages as
   messagesHidden?: boolean; // thread hidden on the table screen
+  monsterImages?: Record<string, string>; // monster id -> token picture ("asset:...") for every copy of it
 }
 
 // A text message the DM sends to the table screen, as if from a character.

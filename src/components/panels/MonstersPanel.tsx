@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import Pic from '../Pic';
+import { setMonsterImage, uploadMonsterImage } from '../../lib/monsterImage';
+import { useMemo, useRef, useState } from 'react';
 import { useMonsters } from '../../lib/monsters';
 import { useUI } from '../../ui';
 import { useCampaign } from '../../store';
@@ -54,6 +56,7 @@ export default function MonstersPanel() {
           <label className="check"><input type="checkbox" checked={rollHp} onChange={e => setRollHp(e.target.checked)} /> Roll HP</label>
           <button className="btn primary" onClick={() => { addMonsters(m, count, { hidden, rollHp }); useUI.getState().toast(`Added ${count} ${m.name}${count > 1 ? 's' : ''} to the map`); }}>Add to map</button>
         </div>
+        <MonsterPicture id={m.id} name={m.name} />
         <div className="pad-x"><MonsterNotes monsterId={m.id} /></div>
         {who !== m.name && <p className="hint pad-x rolling-as">Rolls are logged as <b>{who}</b>.</p>}
         <StatBlock m={m} who={who} attackerId={selTok?.monsterId === m.id ? selTok.id : undefined} />
@@ -92,6 +95,21 @@ export default function MonstersPanel() {
         <li className="srd-credit">Monster data: System Reference Document 5.1 by Wizards of the Coast LLC, licensed under <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noreferrer">CC BY 4.0</a>.</li>
       </ul>
       {editing && <MonsterEditor initial={editing} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}
+
+// One token picture for every copy of this monster, on every map.
+function MonsterPicture({ id, name }: { id: string; name: string }) {
+  const img = useCampaign(s => s.monsterImages?.[id]);
+  const file = useRef<HTMLInputElement>(null);
+  return (
+    <div className="mon-pic pad-x">
+      {img ? <Pic className="portrait" src={img} /> : <span className="portrait ph">{name[0]}</span>}
+      <div className="grow"><b className="sm">Token picture</b><small className="muted block">{img ? `Every ${name} on every map uses this (unless a token has its own).` : `Upload one picture for every ${name} on every map.`}</small></div>
+      <button className="btn sm" onClick={() => file.current?.click()}>🖼 {img ? 'Change' : 'Upload'}</button>
+      {img && <button className="icon-btn" title="Remove the picture" onClick={() => setMonsterImage(id, undefined)}>✕</button>}
+      <input ref={file} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { await uploadMonsterImage(id, name, f); useUI.getState().toast(`Every ${name} now uses this picture`); } }} />
     </div>
   );
 }

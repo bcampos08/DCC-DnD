@@ -218,7 +218,7 @@ export default function DMView() {
         <div className="canvas-wrap" ref={wrap}>
           <MapCanvas
             mode="dm" scene={scene} width={size.w} height={size.h} camera={camera} onCamera={setCamera}
-            creature={t => creatureOf(t, st.characters)} activeTokenIds={activeIds} showNames={() => true}
+            creature={t => creatureOf(t, st.characters, st.monsterImages)} activeTokenIds={activeIds} showNames={() => true}
             targeting={!!ui.targeting} onTarget={pk => ui.targeting?.onPick(pk)}
             fx={ui.fx} onFxDone={id => ui.set(u => ({ fx: u.fx.filter(f => f.id !== id) }))}
             measure={measure} pings={pings} vision={vision} playersCanSee={(x, y) => scene.id === st.tableSceneId && playersCanSee(scene, vision, x, y)} tool={ui.tool} selected={ui.selected} selectedTemplate={ui.selectedTemplate}

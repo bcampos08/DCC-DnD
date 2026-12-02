@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import Pic from './Pic';
+import { saveTokenImage } from '../lib/assets';
+import { ownPictureCount, setMonsterImage } from '../lib/monsterImage';
 import Modal from './Modal';
 import type { Ability, Monster, MonsterAction } from '../types';
 import { ABILITIES } from '../types';
@@ -31,6 +34,10 @@ export default function MonsterEditor({ initial, onClose }: { initial: Partial<M
   const [skills, setSkills] = useState(skillsText({ ...blank, ...initial } as Monster));
   const [paste, setPaste] = useState('');
   const up = (p: Partial<Monster>) => setM(x => ({ ...x, ...p }));
+  // Token picture for every copy of this monster (saved with the monster).
+  const [pic, setPic] = useState<string | undefined>(() => (initial.id ? useCampaign.getState().monsterImages?.[initial.id] : undefined));
+  const [picChanged, setPicChanged] = useState(false);
+  const picFile = useRef<HTMLInputElement>(null);
 
   const applyPaste = () => {
     const r = parseStatBlock(paste);
@@ -55,6 +62,11 @@ export default function MonsterEditor({ initial, onClose }: { initial: Partial<M
       custom: true,
     };
     useCampaign.getState().saveMonster(out);
+    if (picChanged) {
+      const own = pic ? ownPictureCount(out.id) : 0;
+      const replaceOwn = own > 0 && confirm(`${own} ${out.name} token${own > 1 ? 's have their' : ' has its'} own picture. Switch ${own > 1 ? 'them' : 'it'} to the new one too?\n\nOK: every ${out.name} uses the new picture. Cancel: those keep their own.`);
+      setMonsterImage(out.id, pic, replaceOwn);
+    }
     useUI.getState().set({ monsterId: out.id });
     onClose();
   };
@@ -67,6 +79,18 @@ export default function MonsterEditor({ initial, onClose }: { initial: Partial<M
 
   return (
     <Modal title={m.id ? `Edit ${m.name}` : 'New custom monster'} onClose={onClose} wide>
+      <div className="row gap wrap pic-row">
+        {pic ? <Pic className="portrait big" src={pic} /> : <span className="portrait big ph">{m.name[0] ?? '?'}</span>}
+        <div className="grow">
+          <b>Token picture</b>
+          <small className="muted block">Used by every {m.name || 'copy of this monster'} on every map, including ones already placed. You can still give a single token its own picture from its token card.</small>
+          <div className="row gap">
+            <button className="btn sm" onClick={() => picFile.current?.click()}>🖼 {pic ? 'Change picture' : 'Upload picture'}</button>
+            {pic && <button className="btn sm ghost" onClick={() => { setPic(undefined); setPicChanged(true); }}>Remove picture</button>}
+          </div>
+        </div>
+        <input ref={picFile} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { setPic(await saveTokenImage(f)); setPicChanged(true); } }} />
+      </div>
       <details className="paste-box" open={!initial.name}>
         <summary>Paste a stat block to fill this in</summary>
         <textarea rows={6} value={paste} onChange={e => setPaste(e.target.value)} placeholder="Copy a full stat block (name through actions) and paste it here." />

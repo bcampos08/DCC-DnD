@@ -622,3 +622,5 @@ h3, h4 { margin: 0; }
 .bubble.typing i:nth-child(2) { animation-delay: .15s; } .bubble.typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes typing { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
 @keyframes msgin { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+.mon-pic { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.mon-pic .portrait { width: 40px; height: 40px; }

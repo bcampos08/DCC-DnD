@@ -10,6 +10,7 @@ import TokenAttacks from './TokenAttacks';
 import { findMonster } from '../lib/monsters';
 import { LIGHTS, lightOf } from '../lib/vision';
 import { exploreNow } from '../lib/explore';
+import { uploadMonsterImage } from '../lib/monsterImage';
 import { saveTokenImage } from '../lib/assets';
 import { TOKEN_COLORS } from '../lib/rules';
 import type { Token } from '../types';
@@ -23,6 +24,8 @@ export default function TokenCard() {
   const chars = useCampaign(s => s.characters);
   const st = useCampaign.getState();
   const file = useRef<HTMLInputElement>(null);
+  const allFile = useRef<HTMLInputElement>(null);
+  const monsterImages = useCampaign(s => s.monsterImages);
   if (!scene) return null;
   const toks = scene.tokens.filter(t => selected.includes(t.id));
   if (!toks.length) return null;
@@ -56,8 +59,9 @@ export default function TokenCard() {
   }
 
   const t = toks[0];
-  const c = creatureOf(t, chars);
+  const c = creatureOf(t, chars, monsterImages);
   const ch = t.charId ? chars.find(x => x.id === t.charId) : undefined;
+  const monsterName = (t.monsterId && findMonster(t.monsterId)?.name) || t.name.replace(/\s*\d+$/, '');
   const speed = t.monsterId ? findMonster(t.monsterId)?.speed : ch ? [ch.speed, ...(ch.sheet?.speeds ?? [])].filter(Boolean).join(', ') : undefined;
   return (
     <div className="token-card">
@@ -94,19 +98,21 @@ export default function TokenCard() {
       </div>
       <div className="row gap wrap">
         <button className="btn sm" onClick={() => upd({ hidden: !t.hidden })}>{t.hidden ? '👁 Reveal to players' : '🙈 Hide from players'}</button>
-        <button className="btn sm" onClick={() => file.current?.click()}>Token image</button>
-        {t.image ? <button className="btn sm" onClick={() => upd({ image: undefined })}>Clear image</button>
+        <button className="btn sm" onClick={() => file.current?.click()} title={t.monsterId ? 'A picture for this one token only' : undefined}>{t.monsterId ? 'This token’s image' : 'Token image'}</button>
+        {t.monsterId && <button className="btn sm" onClick={() => allFile.current?.click()} title={`One picture for every ${monsterName} on every map`}>🖼 Image for all {monsterName}</button>}
+        {t.image ? <button className="btn sm" onClick={() => upd({ image: undefined })} title={t.monsterId && monsterImages?.[t.monsterId] ? `Go back to the ${monsterName} picture` : undefined}>Clear image</button>
           : ch?.image && <button className="btn sm" onClick={() => st.updateChar(ch.id, { image: undefined })}>Clear image</button>}
         {t.monsterId && <button className="btn sm" onClick={() => useUI.getState().set({ tab: 'monsters', monsterId: t.monsterId })}>Stat block</button>}
         <button className="btn sm danger" onClick={remove}>Remove</button>
       </div>
       <input ref={file} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; if (f) {
         const image = await saveTokenImage(f);
-        // A character's picture follows them to every scene; a monster's is used for every copy of it in this scene.
+        // A character's picture follows them to every scene; a monster token's is for this token only
+        // (use "Image for all" to change every copy of the monster).
         if (t.charId) { st.updateChar(t.charId, { image }); if (t.image) upd({ image: undefined }); }
-        else if (t.monsterId) st.updateScene(sceneId, s => { s.tokens.forEach(x => { if (x.monsterId === t.monsterId) x.image = image; }); });
         else upd({ image });
       } e.target.value = ''; }} />
+      <input ref={allFile} type="file" accept="image/*" hidden onChange={async e => { const f = e.target.files?.[0]; e.target.value = ''; if (f && t.monsterId) await uploadMonsterImage(t.monsterId, monsterName, f); }} />
     </div>
   );
 }
