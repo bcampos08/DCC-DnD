@@ -8,7 +8,7 @@ import { byName, folderPath, isInside } from '../SceneTree';
 import type { Doc, SceneFolder } from '../../types';
 import { floorOf, useFloorId } from '../../lib/floors';
 
-export const DOC_ICON: Record<Doc['kind'], string> = { pdf: '📕', word: '📘', text: '📄', image: '🖼', other: '📦' };
+export const DOC_ICON: Record<Doc['kind'], string> = { pdf: '📕', word: '📘', text: '📄', image: '🖼', sheet: '📗', other: '📦' };
 const NONE: never[] = [];
 type Drag = { kind: 'doc' | 'folder'; id: string } | null;
 const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes('Files');
@@ -142,7 +142,7 @@ export default function DocsPanel() {
   return (
     <div className="panel-scroll pad">
       <div className="row gap"><h3 className="h grow">Documents</h3><button className="btn sm primary" onClick={() => upload(undefined)}>⬆ Upload</button></div>
-      <input ref={file} type="file" multiple hidden accept=".pdf,.docx,.txt,.md,.markdown,.csv,.rtf,.json,image/*,text/*" onChange={e => {
+      <input ref={file} type="file" multiple hidden accept=".pdf,.docx,.xlsx,.xlsm,.txt,.md,.markdown,.csv,.rtf,.json,image/*,text/*" onChange={e => {
         if (e.target.files?.length) { importDocs(e.target.files, uploadTo); if (uploadTo) setFolder(uploadTo, { collapsed: false }); }
         e.target.value = '';
       }} />
@@ -166,7 +166,7 @@ export default function DocsPanel() {
           {!docs.length && !folders.length && (
             <button className="drop-zone" onClick={() => upload(undefined)}>
               <b>Drop files here</b>
-              <small>Word (.docx), PDF, text (.txt, .md) or images. You can also drop them anywhere on the screen, or onto a folder.</small>
+              <small>Word (.docx), Excel (.xlsx), PDF, text (.txt, .md) or images. You can also drop them anywhere on the screen, or onto a folder.</small>
             </button>
           )}
           {drag && <p className="hint tree-hint">Drop on a folder to move it there, or on empty space for the top level.</p>}

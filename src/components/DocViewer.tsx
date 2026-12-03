@@ -3,6 +3,8 @@ import { useCampaign } from '../store';
 import { useUI } from '../ui';
 import { docUrl, downloadEdited, downloadOriginal } from '../lib/docs';
 import { DOC_ICON } from './panels/DocsPanel';
+import SheetView from './SheetView';
+import { downloadEditedSheet } from '../lib/sheets';
 
 // A document open full screen over the DM screen. Word and text files can be edited; changes save as you type.
 export default function DocViewer() {
@@ -27,7 +29,7 @@ export default function DocViewer() {
   useEffect(() => { if (doc?.kind === 'word' && editor.current) editor.current.innerHTML = doc.html ?? ''; }, [doc?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement).closest('[contenteditable],textarea')) close(); };
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement).closest('[contenteditable],textarea,input')) close(); };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, []);
@@ -46,7 +48,7 @@ export default function DocViewer() {
     <div className="doc-viewer" role="dialog" aria-label={doc.name}>
       <header className="dv-head">
         <span className="dv-title">{DOC_ICON[doc.kind]} {doc.name}</span>
-        {(doc.kind === 'word' || doc.kind === 'text') && (
+        {(doc.kind === 'word' || doc.kind === 'text' || doc.kind === 'sheet') && (
           <span className="row gap">
             <button className="btn sm" onClick={() => setZoom(z => Math.max(0.7, +(z - 0.1).toFixed(1)))} title="Smaller text">A−</button>
             <button className="btn sm" onClick={() => setZoom(z => Math.min(2.2, +(z + 0.1).toFixed(1)))} title="Bigger text">A+</button>
@@ -55,6 +57,7 @@ export default function DocViewer() {
         <span className="grow" />
         {doc.editedAt && <small className="muted">Saved {new Date(doc.editedAt).toLocaleTimeString([], { timeStyle: 'short' })}</small>}
         {(doc.kind === 'word' || doc.kind === 'text') && <button className="btn sm" onClick={() => downloadEdited(doc)} title={doc.kind === 'word' ? 'Download with your edits as a Word-compatible .doc' : 'Download with your edits'}>⬇ {doc.kind === 'word' ? 'Download for Word' : 'Download'}</button>}
+        {doc.kind === 'sheet' && <button className="btn sm" onClick={() => downloadEditedSheet(doc)} title="Download the spreadsheet with your edits (keeps its formatting)">⬇ Download for Excel</button>}
         <button className="btn sm ghost" onClick={() => downloadOriginal(doc)}>Original</button>
         <button className="btn sm" onClick={fullscreen} title="Browser full screen">⛶</button>
         <button className="btn sm primary" onClick={close}>✕ Back to map</button>
@@ -90,6 +93,7 @@ export default function DocViewer() {
             <textarea key={doc.id} ref={grow} className="dv-text" defaultValue={doc.text ?? ''} spellCheck onChange={e => { save({ text: e.target.value }); grow(e.target); }} />
           </div>
         )}
+        {doc.kind === 'sheet' && <SheetView key={doc.id} doc={doc} zoom={zoom} />}
         {doc.kind === 'other' && (
           <div className="dv-empty"><p>This kind of file can't be shown here.</p><button className="btn primary" onClick={() => downloadOriginal(doc)}>Download it</button>
             <p className="hint">Old .doc files: open them in Word and save as .docx, then drop them in again.</p></div>

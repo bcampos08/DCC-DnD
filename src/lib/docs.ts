@@ -11,6 +11,7 @@ export function kindOf(f: { name: string; type: string }): Doc['kind'] {
   const n = f.name.toLowerCase();
   if (f.type === 'application/pdf' || n.endsWith('.pdf')) return 'pdf';
   if (n.endsWith('.docx') || f.type.includes('wordprocessingml')) return 'word';
+  if (/\.(xlsx|xlsm)$/.test(n) || f.type.includes('spreadsheetml')) return 'sheet';
   if (f.type.startsWith('text/') || /\.(txt|md|markdown|csv|log|json|rtf)$/.test(n)) return 'text';
   if (f.type.startsWith('image/')) return 'image';
   return 'other';

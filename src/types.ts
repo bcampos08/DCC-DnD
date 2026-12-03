@@ -324,7 +324,8 @@ export interface Doc {
   name: string;
   floorId?: string;
   folderId?: string;
-  kind: 'pdf' | 'word' | 'text' | 'image' | 'other';
+  kind: 'pdf' | 'word' | 'text' | 'image' | 'sheet' | 'other';
+  cellEdits?: Record<string, Record<string, string | number | null>>; // spreadsheets: sheet name -> cell ("B4") -> your value
   mime: string;
   size: number;
   asset: string; // "asset:..." original file
