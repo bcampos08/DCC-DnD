@@ -16,6 +16,7 @@ export default function RoomCard({ scene }: { scene: Scene }) {
   const r = b.rooms.find(x => roomId(x) === id);
   if (!r) return null;
   const rid = roomId(r);
+  const myNote = b.roomNotes?.[rid] ?? '';
   const note = r.key ? b.notes[r.key] : undefined;
   const hood = b.hoods[r.hood];
   const hoodOpen = !(r.hood in b.hoods) || b.shownHoods.includes(r.hood);
@@ -68,8 +69,12 @@ export default function RoomCard({ scene }: { scene: Scene }) {
         )}
       </div>
 
+      <label className="room-mynotes">
+        <b className="sm">📝 Your notes <small className="muted">(only you see these)</small></b>
+        <textarea rows={Math.min(12, Math.max(3, (myNote.match(/\n/g)?.length ?? 0) + 2))} value={myNote} placeholder={r.type === 'filler' ? 'What’s in this building? Loot, residents, traps…' : 'Anything to remember about this place'}
+          onChange={e => { const v = e.target.value; st.updateScene(scene.id, x => { const n = (x.borough!.roomNotes ??= {}); if (v.trim()) n[rid] = v; else delete n[rid]; }, false); }} />
+      </label>
       {note?.notes && <div className="room-notes">{note.notes.split(/\n+/).map((p, i) => <p key={i}>{p}</p>)}</div>}
-      {!note && r.type === 'filler' && <p className="hint">A building with no notes. Reveal it if the players explore it.</p>}
       {making && <NewScene title={`Battle scene for ${title}`} defaultName={title} onClose={() => setMaking(false)} onCreated={sid => link(sid)} />}
     </div>
   );

@@ -144,14 +144,17 @@ function draw(c: CanvasRenderingContext2D, b: Borough, S: number, dm: boolean, p
       } else c.fillText(r.type === 'boss' ? `☠ ${label}` : label, x + w / 2, y + h / 2);
     }
     if (dm) {
-      // Your markers: 🏠 players see it as an ordinary building; ⚔ it has a battle scene.
-      const badge = (txt: string, bx: number, bg: string) => {
-        const bs = Math.min(S * 0.9, w * 0.45);
-        c.globalAlpha = 1; c.fillStyle = bg; c.beginPath(); c.arc(bx, y + bs * 0.55, bs * 0.5, 0, Math.PI * 2); c.fill();
-        c.font = `${bs * 0.6}px "Segoe UI Emoji", "Noto Color Emoji", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(txt, bx, y + bs * 0.58);
+      // Your markers: 🏠 players see it as an ordinary building; ⚔ it has a battle scene; 📝 you wrote notes on it.
+      const bs = Math.min(S * 0.9, w * 0.45, h * 0.45);
+      const badge = (txt: string, bx: number, by: number, bg: string) => {
+        c.globalAlpha = 1; c.fillStyle = bg; c.beginPath(); c.arc(bx, by, bs * 0.5, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = bs * 0.08; c.stroke();
+        c.font = `${bs * 0.6}px "Segoe UI Emoji", "Noto Color Emoji", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(txt, bx, by + bs * 0.03);
       };
-      if (roomShow(b, r) === 'plain') badge('🏠', x + Math.min(S * 0.55, w * 0.3), 'rgba(122,96,56,.92)');
-      if (b.links?.[roomId(r)]) badge('⚔', x + w - Math.min(S * 0.55, w * 0.3), 'rgba(163,39,28,.92)');
+      const left = x + Math.max(bs * 0.5, Math.min(S * 0.55, w * 0.3)), right = x + w - Math.max(bs * 0.5, Math.min(S * 0.55, w * 0.3));
+      if (roomShow(b, r) === 'plain') badge('🏠', left, y + bs * 0.55, 'rgba(122,96,56,.92)');
+      if (b.links?.[roomId(r)]) badge('⚔', right, y + bs * 0.55, 'rgba(163,39,28,.92)');
+      if (b.roomNotes?.[roomId(r)]?.trim()) badge('📝', right, y + h - bs * 0.55, 'rgba(37,99,235,.95)');
     }
     if (selected === roomId(r)) { c.strokeStyle = '#3b82f6'; c.lineWidth = S * 0.18; c.strokeRect(x - S * 0.05, y - S * 0.05, w + S * 0.1, h + S * 0.1); }
     c.globalAlpha = 1;

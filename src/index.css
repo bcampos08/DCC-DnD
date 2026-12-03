@@ -624,3 +624,5 @@ h3, h4 { margin: 0; }
 @keyframes msgin { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
 .mon-pic { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .mon-pic .portrait { width: 40px; height: 40px; }
+.room-mynotes { display: flex; flex-direction: column; gap: 4px; }
+.room-mynotes textarea { width: 100%; resize: vertical; font-size: .9rem; }

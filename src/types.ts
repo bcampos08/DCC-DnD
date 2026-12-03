@@ -294,6 +294,7 @@ export interface Borough {
   hiddenRooms: string[]; // saferooms, guilds or bathrooms you hid again
   plain?: string[]; // rooms players see only as an ordinary building (no colour, no label)
   links?: Record<string, string>; // room ("x,y") -> battle scene id
+  roomNotes?: Record<string, string>; // your own notes on a room or building ("x,y"), DM only
 }
 
 // Dungeon floors keep their scenes, documents and notes apart. The party, loot and monsters are shared.

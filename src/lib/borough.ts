@@ -41,7 +41,7 @@ export function tableBorough(b: Borough): Borough {
     rooms: b.rooms.filter(r => roomVisible(b, r)).map(r => asSeen(b, r)).map(r => ({ ...r, key: r.type === 'filler' || r.type === 'wc' ? undefined : r.key })),
     corridors: b.corridors.filter(c => !(c.hood in b.hoods) || shown.has(c.hood)),
     features: b.features.filter(featureShown),
-    notes: {},
+    notes: {}, roomNotes: {},
     revealed: [], hiddenRooms: [], plain: [], links: {},
   };
 }
