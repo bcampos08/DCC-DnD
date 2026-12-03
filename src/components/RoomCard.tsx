@@ -3,6 +3,7 @@ import { useCampaign } from '../store';
 import { useUI } from '../ui';
 import { ROOM_LABEL, SHOW_TIP, roomId, roomShow, setRoomShow, type RoomShow } from '../lib/borough';
 import { floorOf } from '../lib/floors';
+import { squareLabel } from './BoroughMap';
 import { NewScene } from './panels/ScenesPanel';
 import type { Scene } from '../types';
 
@@ -36,7 +37,7 @@ export default function RoomCard({ scene }: { scene: Scene }) {
         <b className="grow rc-title">{title}</b>
         <button className="icon-btn" onClick={close} aria-label="Close">✕</button>
       </div>
-      <div className="muted sm">{ROOM_LABEL[r.type]} · {hood ? hood.name : 'Thoroughfare'} · {r.w}×{r.h} squares{r.door ? ` · door on the ${{ N: 'north', S: 'south', E: 'east', W: 'west' }[r.side ?? 'N']}` : ''}</div>
+      <div className="muted sm">{ROOM_LABEL[r.type]} · <b title="Map square (column, row) of its top-left corner">{squareLabel(r.x, r.y)}</b> · {hood ? hood.name : 'Thoroughfare'} · {r.w}×{r.h} squares{r.door ? ` · door on the ${{ N: 'north', S: 'south', E: 'east', W: 'west' }[r.side ?? 'N']}` : ''}</div>
 
       <div className="room-vis">
         <span className="sm">{hoodOpen ? `Players: ${SHOW_TIP[show].replace(/^Players see /, '')}` : `🔒 ${hood?.name} is locked for players`}</span>

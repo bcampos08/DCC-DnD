@@ -34,6 +34,7 @@ export default function BoroughMap({ b, S, dm, selected, preview }: { b: Borough
     <Shape listening={false} perfectDrawEnabled={false} sceneFunc={kctx => {
       const c = kctx._context as CanvasRenderingContext2D;
       draw(c, b, S, dm && !preview, dm && !!preview, selected ?? null);
+      if (dm) drawCoords(c, b, S); // DM screen only, even in player view
     }} />
   );
 }
@@ -216,4 +217,26 @@ function star(c: CanvasRenderingContext2D, x: number, y: number, r: number) {
   c.beginPath();
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
   c.closePath(); c.fillStyle = '#e0218a'; c.fill(); c.strokeStyle = '#5c0b37'; c.lineWidth = r * 0.12; c.stroke();
+}
+
+// Column letters (A, B ... Z, AA ... CH) and row numbers (1 ... 86), as on the printed map.
+export const colLabel = (i: number): string => (i < 26 ? String.fromCharCode(65 + i) : colLabel(Math.floor(i / 26) - 1) + String.fromCharCode(65 + (i % 26)));
+export const squareLabel = (x: number, y: number) => `${colLabel(x)}${y + 1}`;
+
+// Drawn just outside the map's edges so they never cover it.
+function drawCoords(c: CanvasRenderingContext2D, b: Borough, S: number) {
+  const W = b.cols * S, H = b.rows * S, band = S * 1.1;
+  c.save();
+  c.fillStyle = 'rgba(20,17,15,.88)';
+  c.fillRect(-band, -band, W + band * 2, band); c.fillRect(-band, H, W + band * 2, band);
+  c.fillRect(-band, 0, band, H); c.fillRect(W, 0, band, H);
+  c.fillStyle = '#d6c7a6'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let x = 0; x < b.cols; x++) {
+    const t = colLabel(x);
+    c.font = `bold ${S * (t.length > 1 ? 0.42 : 0.5)}px "DejaVu Sans", sans-serif`;
+    c.fillText(t, (x + 0.5) * S, -band / 2); c.fillText(t, (x + 0.5) * S, H + band / 2);
+  }
+  c.font = `bold ${S * 0.45}px "DejaVu Sans", sans-serif`;
+  for (let y = 0; y < b.rows; y++) { c.fillText(String(y + 1), -band / 2, (y + 0.5) * S); c.fillText(String(y + 1), W + band / 2, (y + 0.5) * S); }
+  c.restore();
 }
