@@ -1,6 +1,7 @@
 import { Shape } from 'react-konva';
+import { useImage } from '../lib/useImage';
 import type { Borough, BoroughCorridor, BoroughRoom } from '../types';
-import { asSeen, roomId, roomShow, roomVisible } from '../lib/borough';
+import { asSeen, coversFor, roomId, roomShow, roomVisible } from '../lib/borough';
 
 // Draws a borough (neighborhoods, thoroughfares, corridors, rooms) straight from its data, styled
 // after the handoff SVG. On the DM screen, things players can't see are marked; the table copy
@@ -30,13 +31,99 @@ const CORR: Record<BoroughCorridor['kind'], [string, number, string, number]> = 
 };
 
 export default function BoroughMap({ b, S, dm, selected, preview }: { b: Borough; S: number; dm: boolean; selected?: string | null; preview?: boolean }) {
+  // Painted map: on the DM screen whenever there is one; the table copy only carries it if players see it.
+  const art = useImage(b.art && (!dm || !preview || b.artOnTable !== false) ? b.art : undefined);
   return (
     <Shape listening={false} perfectDrawEnabled={false} sceneFunc={kctx => {
       const c = kctx._context as CanvasRenderingContext2D;
-      draw(c, b, S, dm && !preview, dm && !!preview, selected ?? null);
+      if (art) drawArt(c, b, S, art, dm && !preview ? 'dm' : 'player', dm && !!preview, selected ?? null);
+      else draw(c, b, S, dm && !preview, dm && !!preview, selected ?? null);
       if (dm) drawCoords(c, b, S); // DM screen only, even in player view
     }} />
   );
+}
+
+const ROOF: Record<string, [string, string]> = { residential: ['#7b4f3a', '#4e3125'], city: ['#8d8984', '#5d5a56'], industrial: ['#6f757c', '#474c52'], park: ['#8a5a3c', '#5a3a26'] };
+const roofOf = (kind: string) => { const k = kind.toLowerCase(); return k.includes('city') || k.includes('block') ? ROOF.city : k.includes('indus') ? ROOF.industrial : k.includes('park') || k.includes('civic') ? ROOF.park : ROOF.residential; };
+
+// The painted map, with your markers (DM) or with locked areas and unrevealed special places hidden (players).
+function drawArt(c: CanvasRenderingContext2D, b: Borough, S: number, img: CanvasImageSource, mode: 'dm' | 'player', preview: boolean, selected: string | null) {
+  const W = b.cols * S, H = b.rows * S, hs = b.hoodSize * S;
+  const shown = new Set(b.shownHoods);
+  const hoodOpen = (h: string) => !(h in b.hoods) || shown.has(h);
+  c.save();
+  c.drawImage(img, 0, 0, W, H);
+  if (mode === 'player') {
+    // Painted buildings players shouldn't recognise yet: covered with a plain roof (asphalt in the streets).
+    const covers = preview ? coversFor(b) : b.covers ?? [];
+    for (const r of covers) {
+      const [roof, edge] = r.hood in b.hoods ? roofOf(b.hoods[r.hood].kind) : ['#4a4a4a', '#3a3a3a'];
+      const x = r.x * S, y = r.y * S, w = r.w * S, h = r.h * S, i = S * 0.12;
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x + i + S * 0.12, y + i + S * 0.12, w - i * 2, h - i * 2);
+      c.fillStyle = roof; c.fillRect(x + i, y + i, w - i * 2, h - i * 2);
+      c.strokeStyle = edge; c.lineWidth = S * 0.08; c.strokeRect(x + i, y + i, w - i * 2, h - i * 2);
+      c.beginPath(); if (w >= h) { c.moveTo(x + i, y + h / 2); c.lineTo(x + w - i, y + h / 2); } else { c.moveTo(x + w / 2, y + i); c.lineTo(x + w / 2, y + h - i); } c.stroke();
+    }
+    // Locked neighborhoods stay black.
+    for (const [id, h] of Object.entries(b.hoods)) if (!shown.has(id)) { c.fillStyle = '#0d0b09'; c.fillRect(h.origin[0] * S, h.origin[1] * S, hs, hs); }
+  }
+  // Special places: a thin outline and a small label tag, so the painting stays visible.
+  for (const r0 of b.rooms) {
+    const r = mode === 'player' && preview ? asSeen(b, r0) : r0;
+    if (mode === 'player' && preview && (!hoodOpen(r0.hood) || !roomVisible(b, r0))) continue;
+    const id = roomId(r);
+    const x = r.x * S, y = r.y * S, w = r.w * S, h = r.h * S;
+    if (r.type !== 'filler') {
+      const [, stroke] = ROOM[r.type] ?? ROOM.feature;
+      const hidden = mode === 'dm' && !roomVisible(b, r);
+      c.strokeStyle = stroke; c.lineWidth = S * (r.type === 'wc' ? 0.08 : 0.12); c.globalAlpha = hidden ? 0.7 : 0.95;
+      if (hidden) c.setLineDash([S * 0.3, S * 0.18]);
+      c.strokeRect(x + S * 0.06, y + S * 0.06, w - S * 0.12, h - S * 0.12);
+      c.setLineDash([]); c.globalAlpha = 1;
+      const label = r.type === 'wc' ? 'WC' : r.key ? (r.type === 'boss' ? `☠ ${r.key}` : r.key) : '';
+      if (label) {
+        const fs = S * (r.type === 'wc' ? 0.36 : 0.5);
+        c.font = `bold ${fs}px "DejaVu Sans", sans-serif`; c.textAlign = 'left'; c.textBaseline = 'middle';
+        const tw = c.measureText(label).width, px = x + S * 0.12, py = y + S * 0.12, ph = fs * 1.35;
+        c.globalAlpha = hidden ? 0.75 : 1;
+        c.fillStyle = stroke; c.beginPath(); c.roundRect(px, py, tw + fs * 0.7, ph, ph / 2); c.fill();
+        c.fillStyle = '#fff'; c.fillText(label, px + fs * 0.35, py + ph / 2 + fs * 0.03);
+        c.globalAlpha = 1;
+      }
+    }
+    if (mode === 'dm') {
+      const bs = Math.min(S * 0.9, w * 0.45, h * 0.45);
+      const badge = (txt: string, bx: number, by: number, bg: string) => {
+        c.fillStyle = bg; c.beginPath(); c.arc(bx, by, bs * 0.5, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = bs * 0.08; c.stroke();
+        c.font = `${bs * 0.6}px "Segoe UI Emoji", "Noto Color Emoji", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(txt, bx, by + bs * 0.03);
+      };
+      const left = x + Math.max(bs * 0.5, Math.min(S * 0.55, w * 0.3)), right = x + w - Math.max(bs * 0.5, Math.min(S * 0.55, w * 0.3));
+      if (roomShow(b, r) === 'plain') badge('🏠', left, y + h - bs * 0.55, 'rgba(122,96,56,.92)');
+      if (b.links?.[id]) badge('⚔', right, y + bs * 0.55, 'rgba(163,39,28,.92)');
+      if (b.roomNotes?.[id]?.trim()) badge('📝', right, y + h - bs * 0.55, 'rgba(37,99,235,.95)');
+    }
+    if (selected === id) { c.strokeStyle = '#3b82f6'; c.lineWidth = S * 0.18; c.strokeRect(x - S * 0.05, y - S * 0.05, w + S * 0.1, h + S * 0.1); }
+  }
+  // Locked neighborhoods on the DM screen: lightly hatched, with a tag.
+  if (mode === 'dm') for (const [id, h] of Object.entries(b.hoods)) if (!shown.has(id)) {
+    const x = h.origin[0] * S, y = h.origin[1] * S;
+    c.save(); c.beginPath(); c.rect(x, y, hs, hs); c.clip();
+    c.fillStyle = 'rgba(10,8,6,.22)'; c.fillRect(x, y, hs, hs);
+    c.strokeStyle = 'rgba(10,8,6,.18)'; c.lineWidth = S * 0.2; c.beginPath();
+    for (let i = -hs; i < hs; i += S * 3) { c.moveTo(x + i, y + hs); c.lineTo(x + i + hs, y); }
+    c.stroke();
+    const tag = '🔒 Locked for players', fs = S * 0.75;
+    c.font = `bold ${fs}px "DejaVu Sans", sans-serif`; c.textAlign = 'left'; c.textBaseline = 'middle';
+    const tw = c.measureText(tag).width;
+    c.fillStyle = 'rgba(90,29,20,.85)'; c.fillRect(x + S * 0.4, y + S * 0.4, tw + S * 0.8, fs * 1.6);
+    c.fillStyle = '#fff'; c.fillText(tag, x + S * 0.8, y + S * 0.4 + fs * 0.8);
+    c.restore();
+  }
+  // Party start (shown wherever its neighborhood is visible).
+  for (const f of b.features) if (f.t === 'start' && (mode === 'dm' || featureOpen(b, f.x, f.y, true, shown))) star(c, f.x * S, f.y * S, S * 0.75);
+  c.strokeStyle = '#3b3226'; c.lineWidth = S * 0.12; c.strokeRect(0, 0, W, H);
+  c.restore();
 }
 
 function draw(c: CanvasRenderingContext2D, b: Borough, S: number, dm: boolean, preview: boolean, selected: string | null) {

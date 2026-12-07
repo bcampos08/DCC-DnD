@@ -56,6 +56,7 @@ function assetKeys(c: Campaign) {
   for (const s of c.scenes) {
     if (s.map?.src.startsWith('asset:')) keys.add(s.map.src);
     for (const t of s.tokens) if (t.image?.startsWith('asset:')) keys.add(t.image);
+    if (s.borough?.art?.startsWith('asset:')) keys.add(s.borough.art);
   }
   for (const ch of c.characters) if (ch.image?.startsWith('asset:')) keys.add(ch.image);
   for (const d of c.docs ?? []) keys.add(d.asset);

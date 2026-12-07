@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { deleteAsset, prepareImage, saveAsset } from '../../lib/assets';
 import { useCampaign } from '../../store';
 import { useUI } from '../../ui';
 import { ROOM_LABEL, SHOW_ICON, SHOW_TIP, nextShow, roomId, roomShow, roomVisible, setRoomShow, setRoomShown } from '../../lib/borough';
@@ -34,6 +35,8 @@ export default function BoroughPanel({ scene }: { scene: Scene }) {
         <label className="check" title="See the map exactly as players see it"><input type="checkbox" checked={preview} onChange={e => useUI.getState().set({ boroughPreview: e.target.checked })} /> Player view</label>
       </div>
       <p className="hint">Players see corridors, saferooms, tutorial guilds and bathrooms in unlocked neighborhoods. Click any room on the map to read its notes, reveal it (🏠 as an ordinary building, or 👁 for what it is), or open its battle scene.</p>
+
+      <PaintedMap scene={scene} />
 
       <h4 className="sb-h">Neighborhoods players can see</h4>
       <ul className="bp-list">
@@ -100,5 +103,43 @@ export default function BoroughPanel({ scene }: { scene: Scene }) {
       })}
       {revealedCount > 0 && <button className="btn sm ghost" onClick={() => { if (confirm('Hide every room you revealed on this map?')) upd(s => { s.borough!.revealed = []; }); }}>Hide all revealed rooms</button>}
     </div>
+  );
+}
+
+// A painted picture of the whole map, drawn under your markers. It must cover exactly the map's
+// squares, top-left corner = the first square.
+function PaintedMap({ scene }: { scene: Scene }) {
+  const b = scene.borough!;
+  const file = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const st = useCampaign.getState();
+  const upload = async (f: File) => {
+    setBusy(true);
+    try {
+      const { blob, width, height } = await prepareImage(f, 8000);
+      const want = b.cols / b.rows, got = width / height;
+      if (Math.abs(got - want) / want > 0.02 && !confirm(`This picture is ${width}×${height}, but the map is ${b.cols}×${b.rows} squares, so it won't line up exactly. Use it anyway?`)) return;
+      const asset = await saveAsset(blob);
+      const old = b.art;
+      st.updateScene(scene.id, s => { s.borough!.art = asset; });
+      if (old) deleteAsset(old);
+      useUI.getState().toast(`Painted map added (${Math.round(width / b.cols)} px per square). Your reveals, notes and links are unchanged.`);
+    } catch { alert('Could not read that picture.'); } finally { setBusy(false); }
+  };
+  return (
+    <>
+      <h4 className="sb-h">Painted map</h4>
+      {b.art ? (
+        <div className="row gap wrap">
+          <button className="btn sm" disabled={busy} onClick={() => file.current?.click()}>🖼 Replace picture</button>
+          <button className="btn sm ghost" onClick={() => { if (!confirm('Remove the painted map? The drawn map comes back; nothing else changes.')) return; const old = b.art!; st.updateScene(scene.id, s => { delete s.borough!.art; }); deleteAsset(old); }}>Remove</button>
+          <label className="check" title="Off: players keep the drawn map"><input type="checkbox" checked={b.artOnTable !== false} onChange={e => st.updateScene(scene.id, s => { s.borough!.artOnTable = e.target.checked; }, false)} /> Players see it</label>
+        </div>
+      ) : (
+        <button className="btn sm" disabled={busy} onClick={() => file.current?.click()}>{busy ? 'Loading…' : `🖼 Add a painted map (${b.cols}×${b.rows} squares)`}</button>
+      )}
+      <p className="hint">{b.art ? 'Players see the painting in unlocked neighborhoods. Special places they haven’t had fully revealed are covered with a plain roof until you reveal them.' : 'A picture lined up with the grid: its top-left corner is the first square and it covers the whole map.'}</p>
+      <input ref={file} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f); }} />
+    </>
   );
 }

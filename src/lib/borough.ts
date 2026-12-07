@@ -43,7 +43,17 @@ export function tableBorough(b: Borough): Borough {
     features: b.features.filter(featureShown),
     notes: {}, roomNotes: {},
     revealed: [], hiddenRooms: [], plain: [], links: {},
+    // The painting shows every building as what it is, so special places players haven't been shown
+    // (or only as an ordinary building) get covered with a plain roof.
+    art: b.art && b.artOnTable !== false ? b.art : undefined,
+    covers: b.art && b.artOnTable !== false ? coversFor(b) : undefined,
   };
+}
+
+// Painted buildings to hide from players: special rooms in unlocked areas not fully revealed.
+export function coversFor(b: Borough) {
+  const shown = new Set(b.shownHoods);
+  return b.rooms.filter(r => r.type !== 'filler' && (!(r.hood in b.hoods) || shown.has(r.hood)) && roomShow(b, r) !== 'full').map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h, hood: r.hood }));
 }
 
 // ---------- import ----------
@@ -63,7 +73,9 @@ export function parseBorough(json: string | unknown, svg?: string, fileName = ''
   const size = +(about.match(/Grid (\d+)\s*x\s*(\d+)/i)?.[1] ?? 0);
   const maxX = Math.max(...d.rooms.map(r => r.x + r.w), ...d.corridors.flatMap(c => c.squares.map(p => p[0] + 1)));
   const maxY = Math.max(...d.rooms.map(r => r.y + r.h), ...d.corridors.flatMap(c => c.squares.map(p => p[1] + 1)));
-  const cols = Math.max(size, maxX + 2), rows = Math.max(+(about.match(/Grid \d+\s*x\s*(\d+)/i)?.[1] ?? 0), maxY + 2);
+  // The stated grid size wins (rooms and corridors stay inside it); otherwise fit the data with a margin.
+  const statedRows = +(about.match(/Grid \d+\s*x\s*(\d+)/i)?.[1] ?? 0);
+  const cols = size >= maxX ? size : maxX + 2, rows = statedRows >= maxY ? statedRows : maxY + 2;
   // Neighborhood size: from the description, or how far each one's rooms and corridors reach.
   const extent = Math.max(0, ...Object.entries(d.neighborhoods).flatMap(([id, h]) => [
     ...d.rooms.filter(r => r.hood === id).map(r => Math.max(r.x + r.w - h.origin[0], r.y + r.h - h.origin[1])),
@@ -246,6 +258,12 @@ function normalize(raw: unknown, fileName: string): RawData | undefined {
   if (Array.isArray(poiRaw)) for (const v of poiRaw) if (isObj(v) && pick(v, 'key', 'id')) points[String(pick(v, 'key', 'id'))] = { name: String(v.name ?? ''), type: String(v.type ?? ''), notes: String(pick(v, 'notes', 'text', 'description') ?? '') };
   const about = String(pick(root, 'about', 'description') ?? pick(isObj(raw) ? raw : {}, 'about') ?? '') || String(pick(root, 'title', 'name') ?? fileName.replace(/^.*\//, '').replace(/_?data\.json$|\.json$/i, '').replace(/_/g, ' '));
   return { about, neighborhoods: hoods, rooms, corridors, points_of_interest: points };
+}
+
+// True map size. Early imports added a spare row and column; the outer thoroughfares mark the real edge.
+export function trueSize(b: Pick<Borough, 'cols' | 'rows' | 'bands'>) {
+  const edge = b.bands.length ? Math.max(...b.bands) + 1 : 0;
+  return edge && edge < b.cols && edge < b.rows ? { cols: edge, rows: edge } : { cols: b.cols, rows: b.rows };
 }
 
 // Show or hide one room on the players' map.

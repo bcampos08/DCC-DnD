@@ -1,3 +1,4 @@
+import { trueSize } from '../lib/borough';
 import MessageComposer from '../components/MessageComposer';
 import { activeFloor, addFloor, floorOf, floorsOf, switchFloor } from '../lib/floors';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -163,6 +164,14 @@ export default function DMView() {
   const activeEntry = st.encounter.active ? st.encounter.entries[st.encounter.turn] : undefined;
   const activeIds = new Set(activeEntry?.tokenIds ?? []);
   const vision = tracksVision(scene) ? computeVision(scene, st.characters) : null;
+  // Older dungeon-map imports were one square too big; trim them so painted maps line up (nothing else changes).
+  useEffect(() => {
+    const b = scene.borough;
+    if (!b) return;
+    const t = trueSize(b);
+    if (t.cols === b.cols && t.rows === b.rows) return;
+    useCampaign.getState().updateScene(scene.id, s => { s.borough!.cols = t.cols; s.borough!.rows = t.rows; if (s.map) { s.map.width = t.cols * s.grid.size; s.map.height = t.rows * s.grid.size; } }, false);
+  }, [scene.id, scene.borough?.cols]); // eslint-disable-line react-hooks/exhaustive-deps
   // Keep the floor switcher on the floor of the scene you're editing.
   useEffect(() => { if (floorOf(scene) !== activeFloor(st)) useCampaign.getState().set(d => { d.activeFloorId = floorOf(scene); }); }, [scene.id, scene.floorId, st.activeFloorId]); // eslint-disable-line react-hooks/exhaustive-deps
   const drawStyle = { color: ui.color, width: ui.strokeWidth, fill: ui.fillShapes, dmOnly: ui.dmOnlyDraw, brush: ui.brush, tplColor: ui.tplColor };

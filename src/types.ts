@@ -295,6 +295,9 @@ export interface Borough {
   plain?: string[]; // rooms players see only as an ordinary building (no colour, no label)
   links?: Record<string, string>; // room ("x,y") -> battle scene id
   roomNotes?: Record<string, string>; // your own notes on a room or building ("x,y"), DM only
+  art?: string; // painted map picture ("asset:..."), lined up so it covers exactly cols x rows squares
+  artOnTable?: boolean; // false: players keep the drawn map instead of the painting
+  covers?: { x: number; y: number; w: number; h: number; hood: string }[]; // table copy only: painted buildings players mustn't see yet
 }
 
 // Dungeon floors keep their scenes, documents and notes apart. The party, loot and monsters are shared.
